@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Maison Æther — Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg-0:#0b0a0a;
+    --bg-1:#15110d;
+    --bg-2:#1f1812;
+    --ink:#f3ebdf;
+    --ink-dim:rgba(243,235,223,.62);
+    --ink-faint:rgba(243,235,223,.32);
+    --hair:rgba(243,235,223,.10);
+    --hair-strong:rgba(243,235,223,.22);
+    --accent:#c9a36a;          /* champagne gold */
+    --accent-2:#e8d3a8;
+    --accent-shadow:rgba(201,163,106,.32);
+    --glass:rgba(20,17,14,.55);
+    --serif:'Cormorant Garamond', 'Times New Roman', serif;
+    --sans:'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg-0);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{overflow:hidden;letter-spacing:.005em}
+  button{font-family:inherit;color:inherit}
+  input,select,textarea{font-family:inherit}
+
+  /* ───── Ambient stage ───── */
+  .stage{
+    position:fixed; inset:0; overflow:hidden;
+    background:
+      radial-gradient(120% 70% at 50% 110%, rgba(201,163,106,.10), transparent 60%),
+      radial-gradient(80% 50% at 50% -10%, rgba(232,211,168,.06), transparent 60%),
+      radial-gradient(100% 100% at 50% 50%, #1a1410 0%, #0b0908 70%, #050403 100%);
+  }
+  .stage::before{
+    /* film grain */
+    content:""; position:absolute; inset:-2px; pointer-events:none; opacity:.07; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/></svg>");
+  }
+  .vignette{
+    position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+  .spot{
+    position:absolute; left:50%; top:50%; width:1100px; height:1100px; transform:translate(-50%,-50%);
+    background: radial-gradient(closest-side, rgba(232,211,168,.18), rgba(232,211,168,.05) 35%, transparent 70%);
+    pointer-events:none; filter: blur(6px);
+  }
+  .floor{
+    position:absolute; left:50%; bottom:8%; width:62%; height:120px; transform:translateX(-50%);
+    background: radial-gradient(closest-side, rgba(201,163,106,.18), transparent 70%);
+    filter: blur(20px); opacity:.8; pointer-events:none;
+  }
+  canvas.particles{position:absolute; inset:0; pointer-events:none; opacity:.7}
+
+  /* ───── Type ───── */
+  .display{
+    font-family:var(--serif); font-weight:300; letter-spacing:.01em; line-height:1;
+    font-feature-settings:"liga","dlig","onum";
+  }
+  .micro{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:10px; letter-spacing:.32em; text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  .rule{display:inline-block; width:38px; height:1px; background:var(--accent); vertical-align:middle; margin:0 12px}
+
+  /* ───── Glass panel ───── */
+  .glass{
+    background: linear-gradient(180deg, rgba(243,235,223,.04), rgba(243,235,223,.015));
+    border:.5px solid var(--hair-strong);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.06),
+      0 24px 60px rgba(0,0,0,.45);
+    border-radius:14px;
+  }
+
+  /* ───── Buttons ───── */
+  .btn{
+    appearance:none; border:1px solid var(--hair-strong); background:transparent;
+    color:var(--ink); padding:14px 22px; border-radius:999px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.28em; text-transform:uppercase;
+    cursor:pointer; transition: all .35s cubic-bezier(.2,.6,.2,1);
+    position:relative; overflow:hidden;
+  }
+  .btn:hover{ border-color:var(--accent); color:var(--accent-2); box-shadow:0 0 0 6px rgba(201,163,106,.06)}
+  .btn.primary{ background: linear-gradient(180deg, #d8b884, #a07c46); color:#1a120a; border-color: transparent; box-shadow: 0 12px 40px var(--accent-shadow), inset 0 1px 0 rgba(255,255,255,.5)}
+  .btn.primary:hover{ filter:brightness(1.06)}
+  .btn.ghost{ border-color: var(--hair); color:var(--ink-dim)}
+  .btn.ghost:hover{ color:var(--ink); border-color:var(--hair-strong); box-shadow:none}
+
+  /* ───── Animations ───── */
+  @keyframes fadeUp { from{opacity:0; transform:translateY(14px); filter:blur(8px)} to{opacity:1; transform:none; filter:none} }
+  @keyframes fade   { from{opacity:0} to{opacity:1} }
+  @keyframes breathe{ 0%,100%{transform:translate(-50%,-50%) scale(1); opacity:.9} 50%{transform:translate(-50%,-50%) scale(1.04); opacity:1} }
+  @keyframes float-up { 0%{transform:translateY(8px); opacity:0} 30%{opacity:.7} 100%{transform:translateY(-160px); opacity:0} }
+  @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+  @keyframes wobble { 0%,100%{ transform:translateX(-50%) skewX(0deg) } 50%{ transform:translateX(-50%) skewX(.4deg) } }
+
+  .fadeUp{ animation: fadeUp .9s cubic-bezier(.2,.6,.2,1) both }
+  .fade  { animation: fade .8s ease both }
+  .breathe{ animation: breathe 7s ease-in-out infinite }
+
+  /* ───── Scrollbar tame ───── */
+  ::-webkit-scrollbar{width:6px; height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(243,235,223,.16); border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ───── Top bar ───── */
+  .topbar{
+    position:absolute; top:0; left:0; right:0; padding:22px 32px; display:flex; align-items:center;
+    justify-content:space-between; z-index:20; pointer-events:none;
+  }
+  .topbar > *{pointer-events:auto}
+  .crest{ display:flex; align-items:baseline; gap:14px }
+  .crest .mark{
+    font-family:var(--serif); font-size:22px; letter-spacing:.32em; line-height:1;
+  }
+  .crest .mark em{ font-style:italic; font-weight:400; color:var(--accent-2)}
+  .crest .sub{ font-family:var(--mono); font-size:10px; letter-spacing:.3em; color:var(--ink-faint); text-transform:uppercase}
+  .pill{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:8px 14px; border-radius:999px; border:1px solid var(--hair);
+    background: rgba(11,10,10,.4); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim);
+  }
+  .pill .dot{ width:6px; height:6px; border-radius:99px; background:var(--accent); box-shadow:0 0 10px var(--accent)}
+
+  /* ───── Layout regions ───── */
+  .scene{ position:absolute; inset:0; z-index:5 }
+  .center-col{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none }
+  .center-col > *{ pointer-events:auto }
+
+  /* Bottle "stage" — scales with viewport so it never crops */
+  .bottle-stage{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width: min(360px, calc(100vh - 200px) * 0.64);
+    height: min(560px, calc(100vh - 200px));
+    display:grid; place-items:center;
+  }
+
+  /* Left/Right rails — pinned top+bottom rather than vertically centered
+     so they never overlap the bottom action bar or the status/readout rows. */
+  .rail{
+    position:absolute;
+    top: 88px;
+    bottom: 160px;
+    width: clamp(280px, 24vw, 360px);
+    z-index:8;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .rail.left{ left:32px }
+  .rail.right{ right:32px }
+  .panel-pad{ padding:22px 22px 18px; overflow-y:auto; flex:1; min-height:0 }
+
+  /* Bottom rail */
+  .bottom-rail{
+    position:absolute; left:50%; bottom:24px; transform:translateX(-50%);
+    z-index:9; display:flex; gap:10px; align-items:center;
+  }
+
+  /* Ingredient chip */
+  .chip{
+    appearance:none; border:1px solid var(--hair); background:transparent; color:var(--ink-dim);
+    padding:10px 14px; border-radius:999px; font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.18em; text-transform:uppercase; cursor:pointer; display:inline-flex; align-items:center; gap:10px;
+    transition:all .25s ease;
+  }
+  .chip:hover{ color:var(--ink); border-color:var(--hair-strong) }
+  .chip.on{ color:var(--ink); border-color: var(--accent); background: rgba(201,163,106,.08) }
+  .chip .swatch{ width:10px; height:10px; border-radius:99px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+
+  /* Slider rows */
+  .slider-row{display:grid; grid-template-columns: 1fr auto; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--hair)}
+  .slider-row:first-of-type{border-top:0}
+  .slider-row .name{ font-family:var(--serif); font-size:20px; line-height:1; display:flex; align-items:center; gap:10px}
+  .slider-row .name .swatch{ width:10px; height:10px; border-radius:99px}
+  .slider-row .pct{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--ink-dim); min-width:42px; text-align:right }
+  .slider-row input[type="range"]{ grid-column: 1 / -1; width:100%; }
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none; height:18px; background:transparent; cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:1px; background: linear-gradient(90deg, var(--accent) var(--pct,0%), var(--hair) var(--pct,0%));
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:99px;
+    background: linear-gradient(180deg, #efd9a8, #b88a4a); margin-top:-7px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 10px var(--accent-shadow);
+  }
+  input[type="range"]::-moz-range-track{ height:1px; background: var(--hair); }
+  input[type="range"]::-moz-range-progress{ height:1px; background: var(--accent); }
+  input[type="range"]::-moz-range-thumb{ width:14px; height:14px; border:0; border-radius:99px; background: linear-gradient(180deg, #efd9a8, #b88a4a); box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+
+  /* Mood pills */
+  .moods{display:flex; flex-wrap:wrap; gap:6px}
+  .mood{
+    appearance:none; border:1px solid var(--hair); background:transparent; color:var(--ink-dim);
+    padding:7px 11px; border-radius:999px; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.22em; text-transform:uppercase; cursor:pointer;
+  }
+  .mood:hover{ color:var(--ink); border-color:var(--hair-strong)}
+  .mood.on{ color:#1a120a; background:linear-gradient(180deg, #efd9a8, #c9a36a); border-color: transparent}
+
+  /* AI text */
+  .ai-readout{ font-family:var(--serif); font-style:italic; font-size:18px; line-height:1.45; color:var(--ink); }
+  .ai-readout .accent{ color:var(--accent-2); font-style:normal; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase}
+
+  /* Bottle SVG glow filter container */
+  .bottle-glow{ filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)) drop-shadow(0 0 60px rgba(201,163,106,.15)) }
+
+  /* Reveal mode dimming */
+  .dim .rail, .dim .bottom-rail, .dim .topbar { opacity:.0; transition: opacity .8s ease; pointer-events:none }
+
+  /* Engraving text on bottle */
+  .engrave{ font-family:var(--serif); fill: rgba(243,235,223,.85); letter-spacing:.18em }
+
+  /* Tiny status bar — sits in the band between the rail bottom and the action bar */
+  .statusline{
+    position:absolute; left:32px; bottom:96px; display:flex; gap:14px; align-items:center; z-index:11;
+    padding:6px 12px; border-radius:999px;
+    background: rgba(11,10,10,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--hair);
+  }
+  .statusline .micro{ color: var(--ink-faint) }
+  .statusline .live{ display:inline-flex; align-items:center; gap:8px; color:var(--ink-dim) }
+  .statusline .live::before{ content:""; width:6px; height:6px; border-radius:99px; background:#9ce6a8; box-shadow:0 0 10px rgba(156,230,168,.6); animation: breathe 2s ease-in-out infinite}
+
+  /* Right-side bottle readout */
+  .readout{
+    position:absolute; right:32px; bottom:88px; display:flex; gap:18px; align-items:center; z-index:11;
+    padding:6px 14px; border-radius:14px;
+    background: rgba(11,10,10,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--hair);
+  }
+  .readout .num{ font-family:var(--serif); font-size:40px; line-height:.9; font-weight:300 }
+  .readout .lbl{ font-family:var(--mono); font-size:9.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--ink-faint)}
+
+  /* Reveal big title */
+  .reveal-title{
+    position:absolute; left:50%; bottom:16%; transform:translateX(-50%); text-align:center; z-index:6;
+    width:min(680px, 92vw); padding:20px 28px; border-radius:18px;
+    background: radial-gradient(120% 150% at 50% 50%, rgba(8,7,6,.78), rgba(8,7,6,.45) 55%, rgba(8,7,6,0) 78%);
+  }
+  .reveal-title .name{ font-family:var(--serif); font-size: 96px; line-height:1; letter-spacing:.02em; }
+  .reveal-title .name em{ font-style:italic; color:var(--accent-2); font-weight:400 }
+  .reveal-title .meta{ margin-top:14px; }
+  .reveal-title .meta .micro{ color:var(--ink-dim); line-height:1.9; display:inline-block; max-width:600px }
+
+  /* Toast */
+  .toast{
+    position:absolute; left:50%; top:32px; transform:translateX(-50%); z-index:30;
+    padding:10px 18px; border-radius:999px; border:1px solid var(--hair-strong);
+    background:rgba(11,10,10,.7); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+
+  /* Intro */
+  .intro{
+    position:absolute; inset:0; display:grid; place-items:center; z-index:40;
+    background: radial-gradient(120% 90% at 50% 50%, rgba(11,10,10,.0), rgba(0,0,0,.85) 75%);
+  }
+  .intro-inner{ text-align:center; max-width: 780px; padding: 0 24px }
+  .intro h1{ font-family:var(--serif); font-weight:300; font-size: clamp(56px, 8vw, 120px); line-height:.95; margin:0; letter-spacing:.01em }
+  .intro h1 em{ font-style:italic; color:var(--accent-2); font-weight:400 }
+  .intro p.lede{ font-family:var(--serif); font-style:italic; font-size:22px; color:var(--ink-dim); margin: 22px auto 36px; max-width:560px }
+  .intro .row{ display:flex; gap:12px; justify-content:center; align-items:center }
+
+  /* Saved */
+  .saved-card{
+    width: 520px; max-width: 90vw; padding:28px;
+  }
+  /* Order form fields */
+  .order-field{ margin-bottom: 14px }
+  .order-field label{ display:block; margin-bottom:6px }
+  .order-field input{
+    width:100%; background:rgba(243,235,223,.03); border:1px solid var(--hair-strong);
+    border-radius:10px; color:var(--ink); font-size:15px; padding:11px 14px; outline:none;
+    transition: border-color .25s ease, box-shadow .25s ease;
+  }
+  .order-field input:focus{ border-color:var(--accent); box-shadow:0 0 0 4px rgba(201,163,106,.08) }
+  .order-field input::placeholder{ color:var(--ink-faint) }
+  .saved-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:14px 22px; margin-top:18px }
+  .saved-grid .k{ color:var(--ink-faint); font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase }
+  .saved-grid .v{ font-family:var(--serif); font-size:18px; color:var(--ink) }
+
+  /* Hairline ticks — hidden on narrow viewports where they'd sit behind the rails */
+  .ticks{ position:absolute; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; align-items:flex-end; z-index:7;
+    font-family:var(--mono); font-size:9px; color:var(--ink-faint); letter-spacing:.18em }
+  .ticks.left{ left:14px; align-items:flex-start }
+  .ticks.right{ right:14px }
+  .ticks i{ display:block; width:22px; height:1px; background: var(--hair-strong) }
+  .ticks .lbl{ color:var(--ink-faint) }
+  @media (max-width: 1400px){ .ticks{ display:none } }
+
+  /* Compact tweaks for short viewports */
+  @media (max-height: 760px){
+    .rail{ top:76px; bottom:148px }
+    .panel-pad{ padding:16px 18px 14px }
+    .statusline{ bottom:90px }
+    .readout{ bottom:84px }
+    .readout .num{ font-size:32px }
+  }
+  @media (max-height: 640px){
+    .topbar{ padding:14px 24px }
+    .rail{ top:62px; bottom:88px; width: clamp(260px, 22vw, 320px) }
+    .panel-pad{ padding:14px 16px 12px }
+    .bottom-rail{ bottom:18px }
+    /* Too cramped to host statusline/readout alongside the centered action bar */
+    .statusline, .readout{ display:none }
+  }
+
+  /* AI loading dots */
+  .dots span{ display:inline-block; width:5px; height:5px; border-radius:99px; background:var(--accent); margin-right:6px; animation: breathe 1.4s ease-in-out infinite}
+  .dots span:nth-child(2){ animation-delay:.2s }
+  .dots span:nth-child(3){ animation-delay:.4s }
+
+  /* Hairlines around bottle */
+  .crosshair{ position:absolute; pointer-events:none; color:var(--hair-strong) }
+  .crosshair.tl{ top:18%; left:50%; transform:translateX(-50%) translateY(-90px) }
+  .crosshair.bl{ bottom:18%; left:50%; transform:translateX(-50%) translateY(90px) }
+
+  /* ───── RTL (Arabic) typography — letter-spacing breaks Arabic glyph joins ───── */
+  [dir="rtl"] .micro,
+  [dir="rtl"] .eyebrow,
+  [dir="rtl"] .lbl,
+  [dir="rtl"] .pill,
+  [dir="rtl"] .chip,
+  [dir="rtl"] .mood,
+  [dir="rtl"] .btn,
+  [dir="rtl"] .slider-row .name,
+  [dir="rtl"] .saved-grid .k{ letter-spacing:0; text-transform:none }
+  /* Keep the Latin brand mark crisp even in RTL */
+  [dir="rtl"] .crest .mark{ letter-spacing:.32em }
+
+  /* ───── RTL (Arabic) — mirror the side rails & status strips ───── */
+  [dir="rtl"] .rail.left{ left:auto; right:32px }
+  [dir="rtl"] .rail.right{ right:auto; left:32px }
+  [dir="rtl"] .statusline{ left:auto; right:32px }
+  [dir="rtl"] .readout{ right:auto; left:32px }
+  [dir="rtl"] .saved-grid .v{ direction:ltr; text-align:right }
+  [dir="rtl"] .lang-btn{ letter-spacing:0 }
+
+  /* Language toggle */
+  .lang-btn{ cursor:pointer; gap:8px }
+  .lang-btn .globe{ width:13px; height:13px; opacity:.8 }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Tweak defaults -->
+  <script>
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "bottleShape": "monolith",
+      "metal": "champagne",
+      "atmosphere": "midnight",
+      "showParticles": true,
+      "ambientAudio": false
+    }/*EDITMODE-END*/;
+  </script>
+
+  <!-- React + Babel (pinned) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <!-- Tweaks panel + components + app -->
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="bottle.jsx"></script>
+  <script type="text/babel" src="particles.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>
